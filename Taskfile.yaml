@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+
+tasks:
+  build:
+    sources: ["**/*.go"]
+    generates:
+      - build/pela
+    cmd: go build -o build/pela cmd/main.go
+
+  default:
+    cmds:
+      - task: build
+
+  fmt:
+    cmd: golangci-lint fmt --diff-colored
+
+  lint:
+    cmd: golangci-lint run
+
+  run:
+    deps: [build]
+    dir: build
+    cmd: ./pela
+
+  test:
+    cmd: gotestsum --format=testdox --format-icons=octicons --format-hide-empty-pkg ./...
+
+  tidy:
+    cmd: go mod tidy
+
+  vuln:
+    cmd: govulncheck -show color ./...
