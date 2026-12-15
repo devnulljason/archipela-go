@@ -1,20 +1,19 @@
+// Pela is a command-line utility for communicating with an ArchipelagoMW server
 package main
 
 import (
 	"fmt"
-	"log/slog"
-	"os"
 
 	"github.com/devnulljason/archipelago"
 )
 
 func main() {
-	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, nil)))
-
 	host := "archipelago.gg"
-	port := 55965
+	port := 56836
 
-	if err := archipelago.Connect(host, port); err != nil {
+	_, err := archipelago.Connect(host, port)
+	if err != nil {
 		fmt.Printf("error: %s", err)
 	}
+	// fmt.Printf("%+v\n", *roomInfo)
 }

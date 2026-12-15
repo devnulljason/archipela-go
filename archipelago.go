@@ -4,41 +4,35 @@
 package archipelago
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/url"
 
 	"github.com/gorilla/websocket"
 )
 
-func Connect(host string, port int) (err error) {
-	hostport := fmt.Sprintf("%s:%d", host, port)
-	addr := url.URL{Scheme: "wss", Host: hostport}
-	slog.Debug("connecting", "address", addr.String())
+// Connect initiates a websocket connection to an Archipelago server
+// and returns the RoomInfo packet that is sent in response.
+func Connect(host string, port int) (info *RoomInfo, err error) {
+	addr := url.URL{Scheme: "wss", Host: fmt.Sprintf("%s:%d", host, port)}
 
 	conn, _, err := websocket.DefaultDialer.Dial(addr.String(), nil)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer func() {
-		if closeErr := conn.Close(); closeErr != nil {
-			err = closeErr
-			slog.Error("closing connection", "error", err)
-		}
+		err = errors.Join(err, conn.Close())
 	}()
 
-	msgType, msg, err := conn.ReadMessage()
+	_, msg, err := conn.ReadMessage()
 	if err != nil {
-		slog.Error("reading message", "error", err)
-		return err
+		return nil, err
 	}
-	if msgType != websocket.TextMessage {
-		err = errors.New("unexpected message type")
-		slog.Error(err.Error(), "type", msgType)
-		return err
-	}
-	slog.Info("received", "msg", msg)
 
-	return err
+	room := []RoomInfo{}
+	if err := json.Unmarshal(msg, &room); err != nil {
+		return nil, err
+	}
+	return &room[0], err
 }
