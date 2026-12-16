@@ -92,6 +92,16 @@ func (c *Client) Read() ([]RoomInfo, error) {
 	return pkts, nil
 }
 
+// Send sends one or more [ClientPacket]s to the Archipelago server.
+func (c *Client) Send(packets ...GetDataPackage) error {
+	msg, err := json.Marshal(packets)
+	if err != nil {
+		return err
+	}
+
+	return c.conn.WriteMessage(websocket.TextMessage, msg)
+}
+
 type clientOptions struct {
 	host     string
 	insecure bool

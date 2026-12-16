@@ -116,8 +116,26 @@ func TestReadReturnsARoomInfoPacket(t *testing.T) {
 	}
 }
 
+func TestSendSendsASinglePacket(t *testing.T) {
+	want := `[{"cmd":"GetDataPackage","games":["Archipelago"]}]`
+	pkt := GetDataPackage{
+		Games: []string{"Archipelago"},
+	}
+
+	fake := &fakeConn{}
+	client := Client{
+		conn: fake,
+	}
+	_ = client.Send(pkt)
+	got := string(fake.clientMessage)
+
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
 type fakeConn struct {
-	msg []byte
+	clientMessage, serverMessage []byte
 }
 
 func (f *fakeConn) Close() error {
@@ -125,7 +143,12 @@ func (f *fakeConn) Close() error {
 }
 
 func (f *fakeConn) ReadMessage() (int, []byte, error) {
-	return len(f.msg), f.msg, nil
+	return len(f.serverMessage), f.serverMessage, nil
+}
+
+func (f *fakeConn) WriteMessage(_ int, msg []byte) error {
+	f.clientMessage = msg
+	return nil
 }
 
 type fakeDialer struct {
