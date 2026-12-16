@@ -54,5 +54,17 @@ func run() int {
 		return 1
 	}
 
+	pkts, err = client.Read()
+	if err != nil {
+		fmt.Println(err)
+		return 1
+	}
+	data, ok := pkts[0].(archipelago.DataPackage)
+	if !ok {
+		fmt.Println("encountered problem converting to DataPackage")
+		return 1
+	}
+
+	fmt.Printf("%+v\n", data)
 	return 0
 }

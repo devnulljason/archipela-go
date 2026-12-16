@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 
 	"github.com/gorilla/websocket"
 )
@@ -47,12 +46,11 @@ func NewClient(port int, options ...ClientOption) (*Client, error) {
 		host = opts.host
 	}
 
-	addr, err := url.Parse(fmt.Sprintf("wss://%s:%d", host, port))
-	if err != nil {
-		return nil, err
-	}
+	var addr string
 	if opts.insecure {
-		addr.Scheme = "ws"
+		addr = fmt.Sprintf("ws://%s:%d", host, port)
+	} else {
+		addr = fmt.Sprintf("wss://%s:%d", host, port)
 	}
 
 	var d dialer
@@ -62,7 +60,7 @@ func NewClient(port int, options ...ClientOption) (*Client, error) {
 		d = websocket.DefaultDialer
 	}
 
-	conn, _, err := d.Dial(addr.String(), nil)
+	conn, _, err := d.Dial(addr, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +77,7 @@ func (c *Client) Close() error {
 
 // Read reads the messages received from the server.
 // The messages are unmarshaled into concrete types before being returned.
-func (c *Client) Read() ([]ServerMessage, error) {
+func (c *Client) Read() ([]Packet, error) {
 	type serverCmd struct {
 		Cmd   string         `json:"cmd"`
 		Value jsontext.Value `json:",embed"`
@@ -95,7 +93,7 @@ func (c *Client) Read() ([]ServerMessage, error) {
 		return nil, err
 	}
 
-	objs := make([]ServerMessage, 0, len(packets))
+	objs := make([]Packet, 0, len(packets))
 	for _, p := range packets {
 		switch p.Cmd {
 		case "DataPackage":
@@ -116,8 +114,8 @@ func (c *Client) Read() ([]ServerMessage, error) {
 	return objs, nil
 }
 
-// Send sends one or more [ClientPacket]s to the Archipelago server.
-func (c *Client) Send(packets ...GetDataPackage) error {
+// Send sends one or more messages to the Archipelago server.
+func (c *Client) Send(packets ...Packet) error {
 	msg, err := json.Marshal(packets)
 	if err != nil {
 		return err
@@ -132,7 +130,13 @@ type clientOptions struct {
 	dialer   dialer
 }
 
-//nolint:godoclint
+// ClientOption is a configuration option for the Archipelago client.
+// These options are passed as parameters to the [NewClient] function.
+//
+// Example:
+//
+//	// Connect to an Archipelago server at "example.com:8008"
+//	client, err := NewClient(8008, WithHostname("example.com"))
 type ClientOption func(option *clientOptions) error
 
 // UseInsecure configures the client to use an unencrypted connection.

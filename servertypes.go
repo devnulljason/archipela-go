@@ -14,7 +14,22 @@ type DataPackage struct {
 	Games map[string]GameData
 }
 
-func (_ DataPackage) Command() string {
+//nolint:godoclint // implementation of json/v2.MarshalerTo interface
+func (dp DataPackage) MarshalJSONTo(enc *jsontext.Encoder) error {
+	type data DataPackage
+	msg := struct {
+		data
+
+		Cmd string `json:"cmd"`
+	}{
+		Cmd:  "DataPackage",
+		data: data(dp),
+	}
+	return json.MarshalEncode(enc, msg)
+}
+
+//nolint:godoclint // implementation of Packet interface
+func (DataPackage) Type() string {
 	return "DataPackage"
 }
 
@@ -44,13 +59,6 @@ type GameData struct {
 	Checksum         string         `json:"checksum"`
 }
 
-// NetworkVersion contains Archipelago version information.
-type NetworkVersion struct {
-	Major int `json:"major"`
-	Minor int `json:"minor"`
-	Build int `json:"build"`
-}
-
 // RoomInfo is sent by the Archipelago server when a client initiates a connection.
 type RoomInfo struct {
 	Version              NetworkVersion        `json:"version"`
@@ -66,7 +74,22 @@ type RoomInfo struct {
 	Time                 FloatTime             `json:"time"`
 }
 
-func (_ RoomInfo) Command() string {
+//
+//nolint:godoclint // implementation of json/v2.MarshalerTo interface
+func (ri RoomInfo) MarshalJSONTo(enc *jsontext.Encoder) error {
+	type data RoomInfo
+	msg := struct {
+		Cmd  string `json:"cmd"`
+		Data data   `json:",embed"`
+	}{
+		Cmd:  "RoomInfo",
+		Data: data(ri),
+	}
+	return json.MarshalEncode(enc, msg)
+}
+
+//nolint:godoclint // implementation of Packet interface
+func (RoomInfo) Type() string {
 	return "RoomInfo"
 }
 
@@ -96,10 +119,6 @@ func (f *FloatTime) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	*f = FloatTime{time.Unix(sec, nsec)}
 
 	return nil
-}
-
-type ServerMessage interface {
-	Command() string
 }
 
 type permission int
