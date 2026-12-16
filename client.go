@@ -5,6 +5,7 @@ package archipelago
 
 import (
 	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"net/http"
@@ -16,6 +17,7 @@ import (
 type wsConnection interface {
 	Close() error
 	ReadMessage() (int, []byte, error)
+	WriteMessage(int, []byte) error
 }
 
 // Client defines a websocket client for communicating with an ArchipelagoMW server.
@@ -77,19 +79,41 @@ func (c *Client) Close() error {
 
 // Read reads the messages received from the server.
 // The messages are unmarshaled into concrete types before being returned.
-func (c *Client) Read() ([]RoomInfo, error) {
-	var pkts []RoomInfo
+func (c *Client) Read() ([]ServerMessage, error) {
+	type serverCmd struct {
+		Cmd   string         `json:"cmd"`
+		Value jsontext.Value `json:",embed"`
+	}
 
-	_, msg, err := c.conn.ReadMessage()
+	_, raw, err := c.conn.ReadMessage()
 	if err != nil {
 		return nil, err
 	}
 
-	if err := json.Unmarshal(msg, &pkts); err != nil {
+	var packets []serverCmd
+	if err := json.Unmarshal(raw, &packets); err != nil {
 		return nil, err
 	}
 
-	return pkts, nil
+	objs := make([]ServerMessage, 0, len(packets))
+	for _, p := range packets {
+		switch p.Cmd {
+		case "DataPackage":
+			o := DataPackage{}
+			if err := json.Unmarshal(p.Value, &o); err != nil {
+				return nil, err
+			}
+			objs = append(objs, o)
+		case "RoomInfo":
+			o := RoomInfo{}
+			if err := json.Unmarshal(p.Value, &o); err != nil {
+				return nil, err
+			}
+			objs = append(objs, o)
+		}
+	}
+
+	return objs, nil
 }
 
 // Send sends one or more [ClientPacket]s to the Archipelago server.

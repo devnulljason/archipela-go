@@ -99,11 +99,40 @@ func TestReadReturnsARoomInfoPacket(t *testing.T) {
 		Time:     FloatTime{time.Unix(1790211071, 288702200)},
 	}
 
-	conn := &fakeConn{
-		msg: roomInfo(),
-	}
+	data := fmt.Sprintf("[%s]", roomInfo())
 	client := Client{
-		conn: conn,
+		conn: &fakeConn{serverMessage: []byte(data)},
+	}
+	got, _ := client.Read()
+
+	if len(got) != 1 {
+		t.Errorf("slice length mismatch: got %d, want 1", len(got))
+	}
+
+	if !reflect.DeepEqual(got[0], want) {
+		t.Errorf("got %+v, want %+v", got[0], want)
+	}
+}
+
+func TestReadReturnsADataPackagePacket(t *testing.T) {
+	want := DataPackage{
+		Games: map[string]GameData{
+			"Archipelago": {
+				ItemNameToID: map[string]int{
+					"Nothing": -1,
+				},
+				LocationNameToID: map[string]int{
+					"Cheat Console": -1,
+					"Server":        -2,
+				},
+				Checksum: "ac9141e9ad0318df2fa27da5f20c50a842afeecb",
+			},
+		},
+	}
+
+	data := fmt.Sprintf("[%s]", dataPackage())
+	client := Client{
+		conn: &fakeConn{serverMessage: []byte(data)},
 	}
 	got, _ := client.Read()
 
@@ -167,8 +196,30 @@ func withDialer(d dialer) ClientOption {
 	}
 }
 
+func dataPackage() []byte {
+	raw := jsontext.Value(`{
+    "cmd": "DataPackage",
+    "data": {
+        "games": {
+            "Archipelago": {
+                "item_name_to_id": {
+                    "Nothing": -1
+                },
+                "location_name_to_id": {
+                    "Cheat Console": -1,
+                    "Server": -2
+                },
+                "checksum": "ac9141e9ad0318df2fa27da5f20c50a842afeecb"
+            }
+        }
+    }
+}`)
+	_ = raw.Canonicalize()
+	return raw
+}
+
 func roomInfo() []byte {
-	raw := jsontext.Value(`[{
+	raw := jsontext.Value(`{
     "cmd": "RoomInfo",
     "password": false,
     "games": [
@@ -202,7 +253,7 @@ func roomInfo() []byte {
     },
     "seed_name": "83353347295836478478",
     "time": 1790211071.2887022
-}]`)
+}`)
 	_ = raw.Canonicalize()
 	return raw
 }

@@ -2,10 +2,47 @@ package archipelago
 
 import (
 	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
+	"maps"
 	"math"
 	"time"
 )
+
+// DataPackage is sent by the Archipelago server in response to a [GetDataPackage] message.
+type DataPackage struct {
+	Games map[string]GameData
+}
+
+func (_ DataPackage) Command() string {
+	return "DataPackage"
+}
+
+//nolint:godoclint // implementation of UnmarshalerFrom interface
+func (dp *DataPackage) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	type pkg struct {
+		Data struct {
+			Games map[string]GameData `json:"games"`
+		} `json:"data"`
+	}
+
+	var p pkg
+	if err := json.UnmarshalDecode(dec, &p); err != nil {
+		return err
+	}
+
+	dp.Games = maps.Clone(p.Data.Games)
+	return nil
+}
+
+// GameData is metadata that allows the client to interact with the Archipelago server more easily.
+// It contains mappings of item and location names to IDs,
+// as well as a checksum that the client can use to determine if cached GameData is invalid.
+type GameData struct {
+	ItemNameToID     map[string]int `json:"item_name_to_id"`
+	LocationNameToID map[string]int `json:"location_name_to_id"`
+	Checksum         string         `json:"checksum"`
+}
 
 // NetworkVersion contains Archipelago version information.
 type NetworkVersion struct {
@@ -29,13 +66,17 @@ type RoomInfo struct {
 	Time                 FloatTime             `json:"time"`
 }
 
+func (_ RoomInfo) Command() string {
+	return "RoomInfo"
+}
+
 // FloatTime is a wrapper around [time.Time] to facilitate unmarshaling
 // the floating-point Unix timestamp from the Archipelago server.
 type FloatTime struct {
 	time.Time
 }
 
-//nolint:godoclint // implementation of json/v2/UnmarshalerFrom interface
+//nolint:godoclint // implementation of UnmarshalerFrom interface
 func (f *FloatTime) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	token, err := dec.ReadToken()
 	if err != nil {
@@ -55,6 +96,10 @@ func (f *FloatTime) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	*f = FloatTime{time.Unix(sec, nsec)}
 
 	return nil
+}
+
+type ServerMessage interface {
+	Command() string
 }
 
 type permission int

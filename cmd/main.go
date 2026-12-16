@@ -25,17 +25,33 @@ func run() int {
 		_ = client.Close()
 	}()
 
-	rooms, err := client.Read()
+	pkts, err := client.Read()
 	if err != nil {
 		fmt.Println(err)
+		return 1
+	}
+	info, ok := pkts[0].(archipelago.RoomInfo)
+	if !ok {
+		fmt.Println("encountered problem converting to RoomInfo")
 		return 1
 	}
 
 	fmt.Println("Games in this room:")
 
-	games := slices.Clone(rooms[0].Games)
+	games := slices.Clone(info.Games)
 	for _, g := range games {
 		fmt.Printf("- %s\n", g)
+	}
+
+	fmt.Println()
+	fmt.Println("Getting data package for Archipelago")
+
+	msg := archipelago.GetDataPackage{
+		Games: []string{"Archipelago"},
+	}
+	if err := client.Send(msg); err != nil {
+		fmt.Println(err)
+		return 1
 	}
 
 	return 0
