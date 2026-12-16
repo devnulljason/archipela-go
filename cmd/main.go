@@ -3,17 +3,40 @@ package main
 
 import (
 	"fmt"
+	"os"
+	"slices"
 
 	"github.com/devnulljason/archipelago"
 )
 
 func main() {
-	host := "archipelago.gg"
-	port := 56836
+	os.Exit(run())
+}
 
-	_, err := archipelago.Connect(host, port)
+func run() int {
+	port := 62362
+
+	client, err := archipelago.NewClient(port)
 	if err != nil {
-		fmt.Printf("error: %s", err)
+		fmt.Println(err)
+		return 1
 	}
-	// fmt.Printf("%+v\n", *roomInfo)
+	defer func() {
+		_ = client.Close()
+	}()
+
+	rooms, err := client.Read()
+	if err != nil {
+		fmt.Println(err)
+		return 1
+	}
+
+	fmt.Println("Games in this room:")
+
+	games := slices.Clone(rooms[0].Games)
+	for _, g := range games {
+		fmt.Printf("- %s\n", g)
+	}
+
+	return 0
 }

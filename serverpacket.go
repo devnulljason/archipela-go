@@ -7,21 +7,6 @@ import (
 	"time"
 )
 
-const (
-	// Disabled completely disables access.
-	Disabled permission = 0
-	// Enabled allows manual use any time.
-	Enabled permission = 1
-	// Goal allows manual use after goal completion.
-	Goal permission = 2
-	// Auto automatically triggers upon goal completion.
-	// This only works for release and collect.
-	Auto permission = 6
-	// AutoEnabled allows manual use at any time,
-	// and automatically triggers upon goal completion.
-	AutoEnabled permission = 7
-)
-
 // NetworkVersion contains Archipelago version information.
 type NetworkVersion struct {
 	Major int `json:"major"`
@@ -44,13 +29,13 @@ type RoomInfo struct {
 	Time                 FloatTime             `json:"time"`
 }
 
-// FloatTime is a wrapper around [time.Time] to facilitate
-// unmarshaling a floating-point Unix timestamp.
+// FloatTime is a wrapper around [time.Time] to facilitate unmarshaling
+// the floating-point Unix timestamp from the Archipelago server.
 type FloatTime struct {
 	time.Time
 }
 
-//nolint:godoclint
+//nolint:godoclint // implementation of json/v2/UnmarshalerFrom interface
 func (f *FloatTime) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	token, err := dec.ReadToken()
 	if err != nil {
@@ -73,3 +58,18 @@ func (f *FloatTime) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 }
 
 type permission int
+
+const (
+	// Disabled completely disables access.
+	Disabled permission = 0
+	// Enabled allows manual use any time.
+	Enabled permission = 1
+	// Goal allows manual use after goal completion.
+	Goal permission = 2
+	// Auto automatically triggers upon goal completion.
+	// This only works for release and collect.
+	Auto permission = 6
+	// AutoEnabled allows manual use at any time,
+	// and automatically triggers upon goal completion.
+	AutoEnabled permission = 7
+)

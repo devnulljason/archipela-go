@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-func TestFloatTimeUnmarshalJSONFrom_ConvertsFloatValueToTime(t *testing.T) {
+func TestFloatTime_ConvertsFloatToNanosWhenUnmarshalingFromJSON(t *testing.T) {
 	raw := []byte("1790211071.2887022")
 	want := time.Unix(1790211071, 288702200)
 	got := FloatTime{}
